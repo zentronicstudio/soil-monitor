@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Soil Monitoring System</title>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #eef4ef;
+    color: #243b2c;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    padding: 20px;
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.header h1 {
+    margin-bottom: 8px;
+}
+
+#connection {
+    color: orange;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.card {
+    background: white;
+    padding: 25px 15px;
+    border-radius: 15px;
+    text-align: center;
+    box-shadow: 0 3px 12px #0000000d;
+}
+
+.card h3 {
+    font-size: 14px;
+    color: #777;
+    margin: 0;
+}
+
+.value {
+    font-size: 36px;
+    font-weight: bold;
+    margin: 20px 0 10px;
+    color: #27834d;
+}
+
+.subtitle {
+    font-size: 13px;
+    color: #888;
+}
+
+.chart-box {
+    background: white;
+    padding: 20px;
+    margin-top: 20px;
+    border-radius: 15px;
+    box-shadow: 0 3px 12px #0000000d;
+}
+
+.chart-container {
+    position: relative;
+    height: 300px;
+}
+
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+select {
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: white;
+}
+
+button {
+    background: #d32f2f;
+    color: white;
+    border: none;
+    padding: 13px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #b71c1c;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#downloadButton {
+    background: #1976d2;
+}
+
+#downloadButton:hover {
+    background: #1565c0;
+}
+
+#lastUpdate, #recordCount {
+    color: #777;
+    font-size: 13px;
+    margin-top: 15px;
+}
+
+#error {
+    color: #d32f2f;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.footer {
+    text-align: center;
+    font-size: 12px;
+    color: #888;
+    margin-top: 25px;
+}
+
+@media(max-width: 768px) {
+
+    .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .value {
+        font-size: 28px;
+    }
+
+    .chart-container {
+        height: 250px;
+    }
+
+    .controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .controls select {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .controls button {
+        width: 100%;
+        padding: 13px 8px;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>🌱 Soil Monitoring System</h1>
+        <p>Smart Irrigation Dashboard</p>
+        <div id="connection">Connecting to Firebase...</div>
+    </div>
+
+    <!-- LIVE DATA -->
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>SOIL MOISTURE</h3>
+            <div class="value" id="soilMoisture">--%</div>
+            <div class="subtitle" id="soilRaw">ADC: --</div>
+        </div>
+
+        <div class="card">
+            <h3>TEMPERATURE</h3>
+            <div class="value" id="temperature">--°C</div>
+            <div class="subtitle">DHT11 Sensor</div>
+        </div>
+
+        <div class="card">
+            <h3>WATER PUMP</h3>
+            <div class="value" id="pumpStatus">--</div>
+            <div class="subtitle">Automatic Irrigation</div>
+        </div>
+
+        <div class="card">
+            <h3>SOIL STATUS</h3>
+            <div class="value" id="soilStatus">--</div>
+            <div class="subtitle">Moisture Condition</div>
+        </div>
+
+    </div>
+
+    <div id="lastUpdate">Waiting for sensor data...</div>
+    <p id="error"></p>
+
+    <!-- HISTORY CONTROL -->
+
+    <div class="toolbar">
+
+        <h2>Historical Data</h2>
+
+        <div class="controls">
+
+            <select id="timeRange">
+
+                <option value="1">Last 1 Hour</option>
+                <option value="6">Last 6 Hours</option>
+                <option value="24" selected>Last 24 Hours</option>
+                <option value="168">Last 7 Days</option>
+                <option value="720">Last 30 Days</option>
+                <option value="all">All Data</option>
+
+            </select>
+
+            <button id="downloadButton"
+                    onclick="downloadCSV()"
+                    disabled>
+                Download CSV
+            </button>
+
+            <button id="clearButton"
+                    onclick="clearAllData()"
+                    disabled>
+                Clear All Data
+            </button>
+
+        </div>
+
+    </div>
+
+    <div id="recordCount">Total Records: 0</div>
+
+    <!-- SOIL GRAPH -->
+
+    <div class="chart-box">
+
+        <h3>Soil Moisture History (%)</h3>
+
+        <div class="chart-container">
+            <canvas id="soilChart"></canvas>
+        </div>
+
+    </div>
+
+    <!-- TEMPERATURE GRAPH -->
+
+    <div class="chart-box">
+
+        <h3>Temperature History (°C)</h3>
+
+        <div class="chart-container">
+            <canvas id="tempChart"></canvas>
+        </div>
+
+    </div>
+
+    <div class="footer">
+        Soil Monitoring System | Malaysia Time (GMT+8)
+        <br>
+        Data updated approximately every 10 seconds
+    </div>
+
+</div>
+
+<script>
+
+// ================= FIREBASE CONFIG =================
+
+const firebaseConfig = {
+
+    apiKey: "AIzaSyBbZ200gVywsmxmFLbT3pIocGU0NDTMcKo",
+
+    authDomain: "soil-monitor-d0859.firebaseapp.com",
+
+    databaseURL: "https://soil-monitor-d0859-default-rtdb.asia-southeast1.firebasedatabase.app",
+
+    projectId: "soil-monitor-d0859",
+
+    storageBucket: "soil-monitor-d0859.firebasestorage.app",
+
+    messagingSenderId: "839665161716",
+
+    appId: "1:839665161716:web:d93275d80cd1be6c2055a1"
+
+};
+
+// ================= INITIALIZE FIREBASE =================
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const database = firebase.database();
+
+const latestRef = database.ref("latest");
+const historyRef = database.ref("history");
+
+let historyQuery = null;
+let historyCallback = null;
+let historyTimer = null;
+let loggedIn = false;
+let lastTimestamp = 0;
+
+// ================= DATE FORMAT =================
+
+function formatTime(timestamp) {
+
+    if (!timestamp) return "--";
+
+    return new Date(timestamp).toLocaleString("en-GB", {
+
+        timeZone: "Asia/Kuala_Lumpur",
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+
+    });
+
+}
+
+// ================= ERROR DISPLAY =================
+
+function showError(error) {
+
+    console.error(error);
+
+    document.getElementById("error").textContent =
+        error.message || String(error);
+
+}
+
+// ================= CREATE CHART =================
+
+function createChart(canvasID, label, color, background, isSoil) {
+
+    return new Chart(document.getElementById(canvasID), {
+
+        type: "line",
+
+        data: {
+
+            datasets: [{
+
+                label: label,
+                data: [],
+                borderColor: color,
+                backgroundColor: background,
+                borderWidth: 2,
+                pointRadius: 0,
+                pointHoverRadius: 5,
+                tension: 0.2,
+                fill: true,
+                spanGaps: false
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            parsing: false,
+
+            interaction: {
+                mode: "nearest",
+                intersect: false
+            },
+
+            plugins: {
+
+                legend: {
+                    display: false
+                },
+
+                tooltip: {
+
+                    callbacks: {
+
+                        title: function(items) {
+
+                            return formatTime(items[0].parsed.x);
+
+                        },
+
+                        label: function(item) {
+
+                            return label + ": " + item.parsed.y +
+                                (isSoil ? "%" : "°C");
+
+                        }
+
+                    }
+
+                }
+
+            },
+
+            scales: {
+
+                x: {
+
+                    type: "linear",
+
+                    ticks: {
+
+                        maxTicksLimit: 6,
+
+                        callback: function(value) {
+
+                            return formatTime(value);
+
+                        }
+
+                    }
+
+                },
+
+                y: isSoil ? {
+
+                    min: 0,
+                    max: 100,
+
+                    ticks: {
+                        callback: value => value + "%"
+                    }
+
+                } : {
+
+                    ticks: {
+                        callback: value => value + "°C"
+                    }
+
+                }
+
+            }
+
+        }
+
+    });
+
+}
+
+const soilChart = createChart(
+
+    "soilChart",
+    "Soil Moisture",
+    "#2e7d32",
+    "rgba(46,125,50,0.12)",
+    true
+
+);
+
+const tempChart = createChart(
+
+    "tempChart",
+    "Temperature",
+    "#e67e22",
+    "rgba(230,126,34,0.12)",
+    false
+
+);
+
+// ================= ANONYMOUS LOGIN =================
+
+auth.signInAnonymously()
+
+.then(() => {
+
+    console.log("Firebase Anonymous Login Successful");
+
+    loggedIn = true;
+
+    document.getElementById("error").textContent = "";
+
+    document.getElementById("clearButton").disabled = false;
+    document.getElementById("downloadButton").disabled = false;
+
+    monitorConnection();
+    monitorLatestData();
+    loadHistory();
+
+    // Refresh the rolling time range every minute
+    historyTimer = setInterval(loadHistory, 60000);
+
+})
+
+.catch(error => {
+
+    document.getElementById("connection").textContent =
+        "Firebase Login Failed";
+
+    document.getElementById("connection").style.color =
+        "red";
+
+    showError(error);
+
+});
+
+// ================= CONNECTION STATUS =================
+
+function monitorConnection() {
+
+    database.ref(".info/connected").on("value", snapshot => {
+
+        const connected = snapshot.val() === true;
+
+        const status = document.getElementById("connection");
+
+        if (connected) {
+
+            status.textContent = "● Firebase Connected";
+            status.style.color = "green";
+
+        } else {
+
+            status.textContent = "● Firebase Disconnected";
+            status.style.color = "red";
+
+        }
+
+    });
+
+}
+
+// ================= RESET LIVE DISPLAY =================
+
+function resetLiveDisplay() {
+
+    document.getElementById("soilMoisture").textContent = "--%";
+    document.getElementById("temperature").textContent = "--°C";
+    document.getElementById("soilRaw").textContent = "ADC: --";
+
+    document.getElementById("pumpStatus").textContent = "--";
+    document.getElementById("soilStatus").textContent = "--";
+
+    document.getElementById("pumpStatus").style.color = "#777";
+    document.getElementById("soilStatus").style.color = "#777";
+
+    document.getElementById("lastUpdate").textContent =
+        "Waiting for sensor data...";
+
+    lastTimestamp = 0;
+
+}
+
+// ================= LIVE SENSOR DATA =================
+
+function monitorLatestData() {
+
+    latestRef.on("value", snapshot => {
+
+        const data = snapshot.val();
+
+        if (!data) {
+
+            resetLiveDisplay();
+            return;
+
+        }
+
+        // Soil moisture
+
+        document.getElementById("soilMoisture").textContent =
+            data.soilMoisture != null
+            ? data.soilMoisture + "%"
+            : "--%";
+
+        document.getElementById("soilRaw").textContent =
+            "ADC: " + (data.soilRaw ?? "--");
+
+        // Temperature
+
+        document.getElementById("temperature").textContent =
+            typeof data.temperature === "number"
+            ? data.temperature.toFixed(1) + "°C"
+            : "--°C";
+
+        // Pump status
+
+        const pump = document.getElementById("pumpStatus");
+
+        if (typeof data.pumpStatus === "boolean") {
+
+            pump.textContent = data.pumpStatus ? "ON" : "OFF";
+
+            pump.style.color =
+                data.pumpStatus ? "#2e7d32" : "#777";
+
+        } else {
+
+            pump.textContent = "--";
+            pump.style.color = "#777";
+
+        }
+
+        // Soil status
+
+        const soil = document.getElementById("soilStatus");
+
+        soil.textContent = data.soilStatus || "--";
+
+        soil.style.color =
+            data.soilStatus === "DRY" ? "#d32f2f" :
+            data.soilStatus === "WET" ? "#2e7d32" : "#777";
+
+        // Timestamp
+
+        lastTimestamp =
+            typeof data.timestamp === "number"
+            ? data.timestamp : 0;
+
+        updateReadingTime();
+
+    }, showError);
+
+}
+
+// ================= LAST UPDATE =================
+
+function updateReadingTime() {
+
+    if (!lastTimestamp) return;
+
+    const age = Date.now() - lastTimestamp;
+
+    const element = document.getElementById("lastUpdate");
+
+    element.textContent =
+        "Last Updated: " + formatTime(lastTimestamp);
+
+    if (age > 35000) {
+
+        element.textContent += " | Sensor data not updating";
+        element.style.color = "#d32f2f";
+
+    } else {
+
+        element.style.color = "#777";
+
+    }
+
+}
+
+setInterval(updateReadingTime, 1000);
+
+// ================= LIMIT GRAPH POINTS =================
+
+function reducePoints(points, maxPoints = 2500) {
+
+    if (points.length <= maxPoints) {
+
+        return points;
+
+    }
+
+    const result = [];
+
+    const step = (points.length - 1) / (maxPoints - 1);
+
+    for (let i = 0; i < maxPoints; i++) {
+
+        result.push(points[Math.round(i * step)]);
+
+    }
+
+    return result;
+
+}
+
+// ================= LOAD HISTORY =================
+
+function loadHistory() {
+
+    if (!loggedIn) return;
+
+    // Remove previous listener
+
+    if (historyQuery && historyCallback) {
+
+        historyQuery.off("value", historyCallback);
+
+    }
+
+    const range = document.getElementById("timeRange").value;
+
+    historyQuery = historyRef.orderByChild("timestamp");
+
+    if (range !== "all") {
+
+        const startTime =
+            Date.now() - Number(range) * 60 * 60 * 1000;
+
+        historyQuery = historyQuery.startAt(startTime);
+
+    }
+
+    historyCallback = snapshot => {
+
+        const soilPoints = [];
+        const tempPoints = [];
+
+        let totalRecords = 0;
+
+        snapshot.forEach(child => {
+
+            const data = child.val();
+
+            if (typeof data.timestamp !== "number") return;
+
+            totalRecords++;
+
+            soilPoints.push({
+
+                x: data.timestamp,
+
+                y: typeof data.soilMoisture === "number"
+                    ? data.soilMoisture : null
+
+            });
+
+            tempPoints.push({
+
+                x: data.timestamp,
+
+                y: typeof data.temperature === "number"
+                    ? data.temperature : null
+
+            });
+
+        });
+
+        // Sort by timestamp
+
+        soilPoints.sort((a, b) => a.x - b.x);
+        tempPoints.sort((a, b) => a.x - b.x);
+
+        // Update charts
+
+        soilChart.data.datasets[0].data =
+            reducePoints(soilPoints);
+
+        tempChart.data.datasets[0].data =
+            reducePoints(tempPoints);
+
+        soilChart.update("none");
+        tempChart.update("none");
+
+        document.getElementById("recordCount").textContent =
+            "Total Records: " + totalRecords.toLocaleString();
+
+    };
+
+    historyQuery.on("value", historyCallback, showError);
+
+}
+
+// ================= TIME RANGE SELECT =================
+
+document.getElementById("timeRange")
+
+.addEventListener("change", loadHistory);
+
+// ================= DOWNLOAD CSV =================
+
+async function downloadCSV() {
+
+    if (!loggedIn) return;
+
+    const button = document.getElementById("downloadButton");
+    const clearButton = document.getElementById("clearButton");
+
+    if (button.disabled || clearButton.disabled) return;
+
+    button.disabled = true;
+    clearButton.disabled = true;
+
+    button.textContent = "Downloading...";
+
+    try {
+
+        // Read all historical data from Firebase
+
+        const snapshot = await historyRef
+            .orderByChild("timestamp")
+            .once("value");
+
+        if (!snapshot.exists()) {
+
+            alert("No historical data available.");
+            return;
+
+        }
+
+        // CSV header
+
+        const rows = [[
+
+            "Date",
+            "Time",
+            "Timestamp",
+            "Soil Moisture (%)",
+            "Soil Raw",
+            "Temperature (C)",
+            "Pump Status",
+            "Soil Status"
+
+        ]];
+
+        let totalRecords = 0;
+
+        const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+
+            timeZone: "Asia/Kuala_Lumpur",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit"
+
+        });
+
+        const timeFormatter = new Intl.DateTimeFormat("en-GB", {
+
+            timeZone: "Asia/Kuala_Lumpur",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hourCycle: "h23"
+
+        });
+
+        snapshot.forEach(child => {
+
+            const data = child.val();
+
+            if (!Number.isFinite(data.timestamp)) return;
+
+            const date = new Date(data.timestamp);
+
+            if (isNaN(date.getTime())) return;
+
+            const dateString = dateFormatter.format(date);
+            const timeString = timeFormatter.format(date);
+
+            rows.push([
+
+                dateString,
+
+                timeString,
+
+                data.timestamp,
+
+                typeof data.soilMoisture === "number"
+                    ? data.soilMoisture : "",
+
+                typeof data.soilRaw === "number"
+                    ? data.soilRaw : "",
+
+                typeof data.temperature === "number"
+                    ? data.temperature.toFixed(1) : "",
+
+                data.pumpStatus === true ? "ON" :
+                data.pumpStatus === false ? "OFF" : "",
+
+                data.soilStatus === "DRY" ? "DRY" :
+                data.soilStatus === "WET" ? "WET" : ""
+
+            ]);
+
+            totalRecords++;
+
+        });
+
+        if (totalRecords === 0) {
+
+            alert("No valid historical data available.");
+            return;
+
+        }
+
+        // Convert data to CSV format
+
+        const csv = rows.map(row => {
+
+            return row.map(value => {
+
+                return '"' +
+                    String(value).replace(/"/g, '""') +
+                    '"';
+
+            }).join(",");
+
+        }).join("\r\n");
+
+        // Create CSV file with Excel compatibility
+
+        const blob = new Blob(
+
+            ["\uFEFF", csv],
+
+            {
+                type: "text/csv;charset=utf-8;"
+            }
+
+        );
+
+        const url = URL.createObjectURL(blob);
+
+        // Generate filename using Malaysia time
+
+        const now = new Date();
+
+        const fileDate = dateFormatter.format(now)
+            .replace(/\//g, "-");
+
+        const fileTime = timeFormatter.format(now)
+            .replace(/:/g, "-");
+
+        const fileName =
+            "Soil_Monitoring_" +
+            fileDate + "_" +
+            fileTime + ".csv";
+
+        // Download file
+
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = fileName;
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        document.body.removeChild(link);
+
+        setTimeout(() => {
+
+            URL.revokeObjectURL(url);
+
+        }, 1000);
+
+        console.log(
+            "CSV Export:",
+            totalRecords,
+            "records"
+        );
+
+        alert(
+            "CSV download prepared.\n" +
+            "Total Records: " + totalRecords.toLocaleString()
+        );
+
+    } catch (error) {
+
+        showError(error);
+
+        alert("Download failed: " + error.message);
+
+    } finally {
+
+        button.disabled = false;
+        clearButton.disabled = false;
+
+        button.textContent = "Download CSV";
+
+    }
+
+}
+
+// ================= CLEAR ALL DATA =================
+
+async function clearAllData() {
+
+    if (!loggedIn) return;
+
+    const button = document.getElementById("clearButton");
+    const downloadButton = document.getElementById("downloadButton");
+
+    if (button.disabled || downloadButton.disabled) return;
+
+    const confirmed = confirm(
+
+        "Are you sure you want to delete all sensor data?\n\n" +
+        "This action cannot be undone."
+
+    );
+
+    if (!confirmed) return;
+
+    button.disabled = true;
+    downloadButton.disabled = true;
+
+    button.textContent = "Clearing...";
+
+    try {
+
+        // Delete latest and history together
+
+        await database.ref().update({
+
+            latest: null,
+            history: null
+
+        });
+
+        alert("All data cleared successfully.");
+
+    } catch (error) {
+
+        showError(error);
+
+        alert("Failed to clear data: " + error.message);
+
+    } finally {
+
+        button.disabled = false;
+        downloadButton.disabled = false;
+
+        button.textContent = "Clear All Data";
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>
