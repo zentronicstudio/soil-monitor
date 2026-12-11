@@ -51,7 +51,7 @@ body {
 
 .cards {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 15px;
 }
 
@@ -87,11 +87,13 @@ body {
     margin-top: 20px;
     border-radius: 15px;
     box-shadow: 0 3px 12px #0000000d;
+    min-width: 0;
 }
 
 .chart-container {
     position: relative;
     height: 300px;
+    width: 100%;
 }
 
 .toolbar {
@@ -103,24 +105,45 @@ body {
     margin-top: 25px;
 }
 
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
 select {
     padding: 12px;
     border: 1px solid #ccc;
     border-radius: 8px;
     background: white;
+    font-size: 14px;
+    min-height: 44px;
 }
 
 button {
-    background: #d32f2f;
     color: white;
     border: none;
     padding: 13px 20px;
     border-radius: 8px;
     font-size: 14px;
     cursor: pointer;
+    min-height: 44px;
 }
 
-button:hover {
+#downloadButton {
+    background: #1976d2;
+}
+
+#downloadButton:hover {
+    background: #1565c0;
+}
+
+#clearButton {
+    background: #d32f2f;
+}
+
+#clearButton:hover {
     background: #b71c1c;
 }
 
@@ -141,25 +164,76 @@ button:disabled {
     overflow-wrap: anywhere;
 }
 
+#actionMessage {
+    color: #27834d;
+    font-size: 14px;
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
 .footer {
     text-align: center;
     font-size: 12px;
     color: #888;
     margin-top: 25px;
+    line-height: 1.6;
 }
+
+/* ================= MOBILE RESPONSIVE ================= */
 
 @media(max-width: 768px) {
 
+    .container {
+        padding: 15px;
+    }
+
+    .header h1 {
+        font-size: 24px;
+    }
+
     .cards {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .card {
+        padding: 20px 10px;
+    }
+
+    .card h3 {
+        font-size: 12px;
     }
 
     .value {
         font-size: 28px;
     }
 
+    .chart-box {
+        padding: 15px;
+    }
+
     .chart-container {
         height: 250px;
+    }
+
+    .toolbar {
+        display: block;
+    }
+
+    .controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .controls select {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .controls button {
+        width: 100%;
+        padding: 12px 8px;
     }
 
 }
@@ -172,103 +246,183 @@ button:disabled {
 <div class="container">
 
     <div class="header">
+
         <h1>🌱 Soil Monitoring System</h1>
+
         <p>Smart Irrigation Dashboard</p>
-        <div id="connection">Connecting to Firebase...</div>
+
+        <div id="connection">
+            Connecting to Firebase...
+        </div>
+
     </div>
 
-    <!-- LIVE DATA -->
+    <!-- ================= LIVE DATA ================= -->
 
     <div class="cards">
 
         <div class="card">
+
             <h3>SOIL MOISTURE</h3>
-            <div class="value" id="soilMoisture">--%</div>
-            <div class="subtitle" id="soilRaw">ADC: --</div>
+
+            <div class="value" id="soilMoisture">
+                --%
+            </div>
+
+            <div class="subtitle" id="soilRaw">
+                ADC: --
+            </div>
+
         </div>
 
         <div class="card">
+
             <h3>TEMPERATURE</h3>
-            <div class="value" id="temperature">--°C</div>
-            <div class="subtitle">DHT11 Sensor</div>
+
+            <div class="value" id="temperature">
+                --°C
+            </div>
+
+            <div class="subtitle">
+                DHT11 Sensor
+            </div>
+
         </div>
 
         <div class="card">
+
             <h3>WATER PUMP</h3>
-            <div class="value" id="pumpStatus">--</div>
-            <div class="subtitle">Automatic Irrigation</div>
+
+            <div class="value" id="pumpStatus">
+                --
+            </div>
+
+            <div class="subtitle">
+                Automatic Irrigation
+            </div>
+
         </div>
 
         <div class="card">
+
             <h3>SOIL STATUS</h3>
-            <div class="value" id="soilStatus">--</div>
-            <div class="subtitle">Moisture Condition</div>
+
+            <div class="value" id="soilStatus">
+                --
+            </div>
+
+            <div class="subtitle">
+                Moisture Condition
+            </div>
+
         </div>
 
     </div>
 
-    <div id="lastUpdate">Waiting for sensor data...</div>
+    <div id="lastUpdate">
+        Waiting for sensor data...
+    </div>
+
     <p id="error"></p>
 
-    <!-- HISTORY CONTROL -->
+    <!-- ================= HISTORY CONTROL ================= -->
 
     <div class="toolbar">
 
         <h2>Historical Data</h2>
 
-        <div>
+        <div class="controls">
 
             <select id="timeRange">
 
-                <option value="1">Last 1 Hour</option>
-                <option value="6">Last 6 Hours</option>
-                <option value="24" selected>Last 24 Hours</option>
-                <option value="168">Last 7 Days</option>
-                <option value="720">Last 30 Days</option>
-                <option value="all">All Data</option>
+                <option value="1">
+                    Last 1 Hour
+                </option>
+
+                <option value="6">
+                    Last 6 Hours
+                </option>
+
+                <option value="24" selected>
+                    Last 24 Hours
+                </option>
+
+                <option value="168">
+                    Last 7 Days
+                </option>
+
+                <option value="720">
+                    Last 30 Days
+                </option>
+
+                <option value="all">
+                    All Data
+                </option>
 
             </select>
+
+            <button id="downloadButton"
+                    onclick="downloadCSV()"
+                    disabled>
+
+                Download CSV
+
+            </button>
 
             <button id="clearButton"
                     onclick="clearAllData()"
                     disabled>
+
                 Clear All Data
+
             </button>
 
         </div>
 
     </div>
 
-    <div id="recordCount">Total Records: 0</div>
+    <div id="recordCount">
+        Total Records: 0
+    </div>
 
-    <!-- SOIL GRAPH -->
+    <div id="actionMessage"></div>
+
+    <!-- ================= SOIL GRAPH ================= -->
 
     <div class="chart-box">
 
         <h3>Soil Moisture History (%)</h3>
 
         <div class="chart-container">
+
             <canvas id="soilChart"></canvas>
+
         </div>
 
     </div>
 
-    <!-- TEMPERATURE GRAPH -->
+    <!-- ================= TEMPERATURE GRAPH ================= -->
 
     <div class="chart-box">
 
         <h3>Temperature History (°C)</h3>
 
         <div class="chart-container">
+
             <canvas id="tempChart"></canvas>
+
         </div>
 
     </div>
 
     <div class="footer">
+
         Soil Monitoring System | Malaysia Time (GMT+8)
+
         <br>
+
         Data updated approximately every 10 seconds
+
     </div>
 
 </div>
@@ -279,7 +433,7 @@ button:disabled {
 
 const firebaseConfig = {
 
-    apiKey: "AIzaSyBbZ200gVywsmxmFLbT3pIocGU0NDTMcKo",
+    apiKey: "AIzaSyBbZ200gVywsmxmFLbT3IocGU0NDTMcKo",
 
     authDomain: "soil-monitor-d0859.firebaseapp.com",
 
@@ -307,27 +461,98 @@ const historyRef = database.ref("history");
 
 let historyQuery = null;
 let historyCallback = null;
-let historyTimer = null;
+
 let loggedIn = false;
+let databaseConnected = false;
+let actionBusy = false;
+
 let lastTimestamp = 0;
+
+// ================= BUTTON STATUS =================
+
+function updateButtons() {
+
+    const disabled =
+        !loggedIn ||
+        !databaseConnected ||
+        actionBusy;
+
+    document.getElementById("downloadButton").disabled =
+        disabled;
+
+    document.getElementById("clearButton").disabled =
+        disabled;
+
+}
 
 // ================= DATE FORMAT =================
 
 function formatTime(timestamp) {
 
-    if (!timestamp) return "--";
+    if (!Number.isFinite(timestamp)) return "--";
 
     return new Date(timestamp).toLocaleString("en-GB", {
 
         timeZone: "Asia/Kuala_Lumpur",
+
         day: "2-digit",
         month: "short",
+
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
+
         hour12: false
 
     });
+
+}
+
+// ================= CSV DATE FORMAT =================
+
+function getMalaysiaDateTime(timestamp) {
+
+    const formatter = new Intl.DateTimeFormat("en-GB", {
+
+        timeZone: "Asia/Kuala_Lumpur",
+
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+
+        hourCycle: "h23"
+
+    });
+
+    const parts = formatter.formatToParts(
+        new Date(timestamp)
+    );
+
+    const values = {};
+
+    parts.forEach(part => {
+
+        values[part.type] = part.value;
+
+    });
+
+    return {
+
+        date:
+            values.year + "-" +
+            values.month + "-" +
+            values.day,
+
+        time:
+            values.hour + ":" +
+            values.minute + ":" +
+            values.second
+
+    };
 
 }
 
@@ -342,11 +567,31 @@ function showError(error) {
 
 }
 
+function clearError() {
+
+    document.getElementById("error").textContent = "";
+
+}
+
+function showMessage(message) {
+
+    document.getElementById("actionMessage").textContent =
+        message;
+
+}
+
 // ================= CREATE CHART =================
 
-function createChart(canvasID, label, color, background, isSoil) {
+function createChart(
+    canvasID,
+    label,
+    color,
+    background,
+    isSoil
+) {
 
-    return new Chart(document.getElementById(canvasID), {
+    return new Chart(
+        document.getElementById(canvasID), {
 
         type: "line",
 
@@ -356,11 +601,15 @@ function createChart(canvasID, label, color, background, isSoil) {
 
                 label: label,
                 data: [],
+
                 borderColor: color,
                 backgroundColor: background,
+
                 borderWidth: 2,
+
                 pointRadius: 0,
                 pointHoverRadius: 5,
+
                 tension: 0.2,
                 fill: true,
                 spanGaps: false
@@ -373,18 +622,23 @@ function createChart(canvasID, label, color, background, isSoil) {
 
             responsive: true,
             maintainAspectRatio: false,
+
             animation: false,
             parsing: false,
 
             interaction: {
+
                 mode: "nearest",
                 intersect: false
+
             },
 
             plugins: {
 
                 legend: {
+
                     display: false
+
                 },
 
                 tooltip: {
@@ -393,13 +647,16 @@ function createChart(canvasID, label, color, background, isSoil) {
 
                         title: function(items) {
 
-                            return formatTime(items[0].parsed.x);
+                            return formatTime(
+                                items[0].parsed.x
+                            );
 
                         },
 
                         label: function(item) {
 
-                            return label + ": " + item.parsed.y +
+                            return label + ": " +
+                                item.parsed.y +
                                 (isSoil ? "%" : "°C");
 
                         }
@@ -418,7 +675,7 @@ function createChart(canvasID, label, color, background, isSoil) {
 
                     ticks: {
 
-                        maxTicksLimit: 6,
+                        maxTicksLimit: 5,
 
                         callback: function(value) {
 
@@ -436,13 +693,17 @@ function createChart(canvasID, label, color, background, isSoil) {
                     max: 100,
 
                     ticks: {
+
                         callback: value => value + "%"
+
                     }
 
                 } : {
 
                     ticks: {
+
                         callback: value => value + "°C"
+
                     }
 
                 }
@@ -454,6 +715,8 @@ function createChart(canvasID, label, color, background, isSoil) {
     });
 
 }
+
+// ================= INITIALIZE CHARTS =================
 
 const soilChart = createChart(
 
@@ -485,16 +748,16 @@ auth.signInAnonymously()
 
     loggedIn = true;
 
-    document.getElementById("error").textContent = "";
-
-    document.getElementById("clearButton").disabled = false;
+    clearError();
+    updateButtons();
 
     monitorConnection();
     monitorLatestData();
     loadHistory();
 
-    // Refresh the rolling time range every minute
-    historyTimer = setInterval(loadHistory, 60000);
+    // Refresh rolling time range every minute
+
+    setInterval(loadHistory, 60000);
 
 })
 
@@ -514,13 +777,16 @@ auth.signInAnonymously()
 
 function monitorConnection() {
 
-    database.ref(".info/connected").on("value", snapshot => {
+    database.ref(".info/connected")
 
-        const connected = snapshot.val() === true;
+    .on("value", snapshot => {
 
-        const status = document.getElementById("connection");
+        databaseConnected = snapshot.val() === true;
 
-        if (connected) {
+        const status =
+            document.getElementById("connection");
+
+        if (databaseConnected) {
 
             status.textContent = "● Firebase Connected";
             status.style.color = "green";
@@ -532,6 +798,8 @@ function monitorConnection() {
 
         }
 
+        updateButtons();
+
     });
 
 }
@@ -540,18 +808,32 @@ function monitorConnection() {
 
 function resetLiveDisplay() {
 
-    document.getElementById("soilMoisture").textContent = "--%";
-    document.getElementById("temperature").textContent = "--°C";
-    document.getElementById("soilRaw").textContent = "ADC: --";
+    document.getElementById("soilMoisture").textContent =
+        "--%";
 
-    document.getElementById("pumpStatus").textContent = "--";
-    document.getElementById("soilStatus").textContent = "--";
+    document.getElementById("temperature").textContent =
+        "--°C";
 
-    document.getElementById("pumpStatus").style.color = "#777";
-    document.getElementById("soilStatus").style.color = "#777";
+    document.getElementById("soilRaw").textContent =
+        "ADC: --";
+
+    document.getElementById("pumpStatus").textContent =
+        "--";
+
+    document.getElementById("soilStatus").textContent =
+        "--";
+
+    document.getElementById("pumpStatus").style.color =
+        "#777";
+
+    document.getElementById("soilStatus").style.color =
+        "#777";
 
     document.getElementById("lastUpdate").textContent =
         "Waiting for sensor data...";
+
+    document.getElementById("lastUpdate").style.color =
+        "#777";
 
     lastTimestamp = 0;
 
@@ -591,11 +873,13 @@ function monitorLatestData() {
 
         // Pump status
 
-        const pump = document.getElementById("pumpStatus");
+        const pump =
+            document.getElementById("pumpStatus");
 
         if (typeof data.pumpStatus === "boolean") {
 
-            pump.textContent = data.pumpStatus ? "ON" : "OFF";
+            pump.textContent =
+                data.pumpStatus ? "ON" : "OFF";
 
             pump.style.color =
                 data.pumpStatus ? "#2e7d32" : "#777";
@@ -609,13 +893,16 @@ function monitorLatestData() {
 
         // Soil status
 
-        const soil = document.getElementById("soilStatus");
+        const soil =
+            document.getElementById("soilStatus");
 
-        soil.textContent = data.soilStatus || "--";
+        soil.textContent =
+            data.soilStatus || "--";
 
         soil.style.color =
             data.soilStatus === "DRY" ? "#d32f2f" :
-            data.soilStatus === "WET" ? "#2e7d32" : "#777";
+            data.soilStatus === "WET" ? "#2e7d32" :
+            "#777";
 
         // Timestamp
 
@@ -637,14 +924,17 @@ function updateReadingTime() {
 
     const age = Date.now() - lastTimestamp;
 
-    const element = document.getElementById("lastUpdate");
+    const element =
+        document.getElementById("lastUpdate");
 
     element.textContent =
         "Last Updated: " + formatTime(lastTimestamp);
 
     if (age > 35000) {
 
-        element.textContent += " | Sensor data not updating";
+        element.textContent +=
+            " | Sensor data not updating";
+
         element.style.color = "#d32f2f";
 
     } else {
@@ -669,11 +959,14 @@ function reducePoints(points, maxPoints = 2500) {
 
     const result = [];
 
-    const step = (points.length - 1) / (maxPoints - 1);
+    const step =
+        (points.length - 1) / (maxPoints - 1);
 
     for (let i = 0; i < maxPoints; i++) {
 
-        result.push(points[Math.round(i * step)]);
+        result.push(
+            points[Math.round(i * step)]
+        );
 
     }
 
@@ -695,16 +988,20 @@ function loadHistory() {
 
     }
 
-    const range = document.getElementById("timeRange").value;
+    const range =
+        document.getElementById("timeRange").value;
 
-    historyQuery = historyRef.orderByChild("timestamp");
+    historyQuery =
+        historyRef.orderByChild("timestamp");
 
     if (range !== "all") {
 
         const startTime =
-            Date.now() - Number(range) * 60 * 60 * 1000;
+            Date.now() -
+            Number(range) * 60 * 60 * 1000;
 
-        historyQuery = historyQuery.startAt(startTime);
+        historyQuery =
+            historyQuery.startAt(startTime);
 
     }
 
@@ -719,7 +1016,7 @@ function loadHistory() {
 
             const data = child.val();
 
-            if (typeof data.timestamp !== "number") return;
+            if (!Number.isFinite(data.timestamp)) return;
 
             totalRecords++;
 
@@ -746,6 +1043,7 @@ function loadHistory() {
         // Sort by timestamp
 
         soilPoints.sort((a, b) => a.x - b.x);
+
         tempPoints.sort((a, b) => a.x - b.x);
 
         // Update charts
@@ -760,11 +1058,16 @@ function loadHistory() {
         tempChart.update("none");
 
         document.getElementById("recordCount").textContent =
-            "Total Records: " + totalRecords.toLocaleString();
+            "Total Records: " +
+            totalRecords.toLocaleString();
 
     };
 
-    historyQuery.on("value", historyCallback, showError);
+    historyQuery.on(
+        "value",
+        historyCallback,
+        showError
+    );
 
 }
 
@@ -774,25 +1077,275 @@ document.getElementById("timeRange")
 
 .addEventListener("change", loadHistory);
 
+// ================= CSV ESCAPE =================
+
+function escapeCSV(value) {
+
+    if (value === null || value === undefined) {
+
+        return "";
+
+    }
+
+    const text = String(value);
+
+    return '"' + text.replace(/"/g, '""') + '"';
+
+}
+
+// ================= DOWNLOAD CSV =================
+
+async function downloadCSV() {
+
+    if (!loggedIn || !databaseConnected || actionBusy) {
+
+        return;
+
+    }
+
+    const button =
+        document.getElementById("downloadButton");
+
+    actionBusy = true;
+
+    updateButtons();
+    clearError();
+
+    button.textContent = "Downloading...";
+
+    showMessage("Preparing CSV file...");
+
+    try {
+
+        // Download ALL historical data
+
+        const snapshot = await historyRef
+
+            .orderByChild("timestamp")
+
+            .once("value");
+
+        if (!snapshot.exists()) {
+
+            showMessage("No historical data available.");
+
+            alert("No historical data available.");
+
+            return;
+
+        }
+
+        // CSV column headers
+
+        const rows = [[
+
+            "Date",
+            "Time",
+            "Timestamp",
+            "Soil Moisture (%)",
+            "Soil Raw",
+            "Temperature (C)",
+            "Pump Status",
+            "Soil Status"
+
+        ]];
+
+        let totalRecords = 0;
+
+        // Convert Firebase records to CSV
+
+        snapshot.forEach(child => {
+
+            const data = child.val();
+
+            if (!Number.isFinite(data.timestamp)) return;
+
+            const dateTime =
+                getMalaysiaDateTime(data.timestamp);
+
+            let pumpStatus = "";
+
+            if (typeof data.pumpStatus === "boolean") {
+
+                pumpStatus =
+                    data.pumpStatus ? "ON" : "OFF";
+
+            }
+
+            rows.push([
+
+                dateTime.date,
+
+                dateTime.time,
+
+                data.timestamp,
+
+                data.soilMoisture ?? "",
+
+                data.soilRaw ?? "",
+
+                typeof data.temperature === "number"
+                    ? data.temperature.toFixed(1)
+                    : "",
+
+                pumpStatus,
+
+                data.soilStatus === "DRY" ? "DRY" :
+                data.soilStatus === "WET" ? "WET" : ""
+
+            ]);
+
+            totalRecords++;
+
+        });
+
+        if (totalRecords === 0) {
+
+            showMessage("No valid historical records.");
+
+            alert("No valid historical records.");
+
+            return;
+
+        }
+
+        // Convert rows to CSV text
+
+        const csvContent = rows
+
+            .map(row => row.map(escapeCSV).join(","))
+
+            .join("\r\n");
+
+        // UTF-8 BOM for Excel compatibility
+
+        const blob = new Blob(
+
+            ["\uFEFF", csvContent],
+
+            {
+
+                type: "text/csv;charset=utf-8;"
+
+            }
+
+        );
+
+        // Generate filename
+
+        const now =
+            getMalaysiaDateTime(Date.now());
+
+        const fileName =
+
+            "Soil_Monitoring_" +
+
+            now.date + "_" +
+
+            now.time.replace(/:/g, "-") +
+
+            ".csv";
+
+        // Create download link
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = fileName;
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        document.body.removeChild(link);
+
+        setTimeout(() => {
+
+            URL.revokeObjectURL(url);
+
+        }, 1000);
+
+        showMessage(
+
+            "CSV download prepared: " +
+
+            totalRecords.toLocaleString() +
+
+            " records."
+
+        );
+
+        console.log(
+
+            "CSV Export:",
+
+            totalRecords,
+
+            "records"
+
+        );
+
+    } catch (error) {
+
+        showError(error);
+
+        showMessage("");
+
+        alert(
+
+            "Failed to download CSV: " +
+
+            error.message
+
+        );
+
+    } finally {
+
+        actionBusy = false;
+
+        button.textContent = "Download CSV";
+
+        updateButtons();
+
+    }
+
+}
+
 // ================= CLEAR ALL DATA =================
 
 async function clearAllData() {
 
-    if (!loggedIn) return;
+    if (!loggedIn || !databaseConnected || actionBusy) {
+
+        return;
+
+    }
 
     const confirmed = confirm(
 
         "Are you sure you want to delete all sensor data?\n\n" +
+
+        "Download CSV first if you want to keep a backup.\n\n" +
+
         "This action cannot be undone."
 
     );
 
     if (!confirmed) return;
 
-    const button = document.getElementById("clearButton");
+    const button =
+        document.getElementById("clearButton");
 
-    button.disabled = true;
+    actionBusy = true;
+
+    updateButtons();
+    clearError();
+
     button.textContent = "Clearing...";
+
+    showMessage("Clearing Firebase data...");
 
     try {
 
@@ -801,9 +1354,12 @@ async function clearAllData() {
         await database.ref().update({
 
             latest: null,
+
             history: null
 
         });
+
+        showMessage("All data cleared successfully.");
 
         alert("All data cleared successfully.");
 
@@ -811,12 +1367,23 @@ async function clearAllData() {
 
         showError(error);
 
-        alert("Failed to clear data: " + error.message);
+        showMessage("");
+
+        alert(
+
+            "Failed to clear data: " +
+
+            error.message
+
+        );
 
     } finally {
 
-        button.disabled = false;
+        actionBusy = false;
+
         button.textContent = "Clear All Data";
+
+        updateButtons();
 
     }
 
